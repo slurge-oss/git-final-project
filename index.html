@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Книгообмен — рабочее место библиотекаря</title>
+    <style>
+        :root {
+            --primary: #0d5c63;
+            --primary-light: #e6f2f3;
+            --accent: #b23a00;
+            --bg: #f6f4f0;
+            --card: #ffffff;
+            --text: #222222;
+            --muted: #666666;
+            --border: #dddddd;
+            --ok-bg: #e3f5e8;
+            --ok-text: #1e7d38;
+            --busy-bg: #fde8d8;
+            --busy-text: #9a2d00;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.45;
+        }
+        .topbar {
+            background: var(--primary);
+            color: #fff;
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .brand {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand small {
+            font-weight: 400;
+            opacity: 0.85;
+            font-size: 14px;
+        }
+        .nav {
+            display: flex;
+            gap: 16px;
+        }
+        .nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 14px;
+            padding: 6px 8px;
+            border-radius: 6px;
+        }
+        .nav a:hover { background: rgba(255,255,255,0.15); }
+        .layout {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 16px;
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 20px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .card h2 {
+            margin-top: 0;
+            font-size: 20px;
+            color: var(--primary);
+        }
+        .search-box {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        .search-box button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .item-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .item {
+            display: grid;
+            grid-template-columns: 24px 70px 1fr auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .item:last-child { border-bottom: none; }
+        .item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+        .code { color: var(--muted); font-size: 14px; }
+        .title { font-weight: 600; }
+        .status {
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .status.available { background: var(--ok-bg); color: var(--ok-text); }
+        .status.issued { background: var(--busy-bg); color: var(--busy-text); }
+        .status.booked { background: #e8ecfd; color: #2a45a8; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .form-group select,
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            background: #fff;
+        }
+        .selected-info {
+            font-size: 14px;
+            margin: 10px 0 16px;
+            color: var(--text);
+        }
+        .selected-info strong { color: var(--primary); }
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        .report {
+            max-width: 1100px;
+            margin: 0 auto 32px;
+            padding: 0 16px;
+        }
+        .report-card {
+            background: var(--primary-light);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+        .report-item {
+            background: #fff;
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+            border: 1px solid #d5e6e8;
+        }
+        .report-item strong { font-size: 20px; color: var(--primary); }
+        .report-meta {
+            font-size: 14px;
+            color: var(--muted);
+            margin-top: 10px;
+        }
+        @media (max-width: 800px) {
+            .layout { grid-template-columns: 1fr; }
+            .item { grid-template-columns: 24px 60px 1fr; }
+            .item .status { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        Книгообмен <small>рабочее место библиотекаря</small>
+    </div>
+    <nav class="nav">
+        <a href="#catalog">К каталогу</a>
+        <a href="#booking">Новая бронь</a>
+        <a href="#report">Отчёт</a>
+    </nav>
+</header>
+
+<main class="layout">
+
+    <section id="catalog" class="card">
+        <h2>Экземпляры книг</h2>
+        <div class="search-box">
+            <input type="text" placeholder="Поиск по названию..." aria-label="Поиск по названию">
+            <button type="button" disabled title="Поиск заработает в ДЗ 8">Найти</button>
+        </div>
+
+        <ul class="item-list">
+            <li class="item">
+                <input type="checkbox" checked>
+                <span class="code">№ 1</span>
+                <span class="title">Книга №1 (Булгаков М.А.)</span>
+                <span class="status available">Свободен</span>
+            </li>
+            <li class="item">
+                <input type="checkbox" checked>
+                <span class="code">№ 2</span>
+                <span class="title">Книга №2 (Оруэлл Дж.)</span>
+                <span class="status available">Свободен</span>
+            </li>
+            <li class="item">
+                <input type="checkbox">
+                <span class="code">№ 3</span>
+                <span class="title">Книга №3 (Роулинг Дж.)</span>
+                <span class="status available">Свободен</span>
+            </li>
+            <li class="item">
+                <input type="checkbox">
+                <span class="code">№ 4</span>
+                <span class="title">Книга №4 (Стругацкий А.)</span>
+                <span class="status available">Свободен</span>
+            </li>
+            <li class="item">
+                <input type="checkbox">
+                <span class="code">№ 5</span>
+                <span class="title">Книга №5 (Стругацкий Б.)</span>
+                <span class="status issued">На руках</span>
+            </li>
+        </ul>
+    </section>
+
+    <section id="booking" class="card">
+        <h2>Новая бронь</h2>
+        <form>
+            <div class="form-group">
+                <label for="client">Клиент</label>
+                <select id="client">
+                    <option>Клиент №1</option>
+                    <option>Клиент №2</option>
+                    <option>Клиент №3</option>
+                    <option>Клиент №4</option>
+                    <option>Клиент №5</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Выбранные экземпляры</label>
+                <div class="selected-info">Отмечено: <strong>№ 1, № 2</strong></div>
+            </div>
+
+            <button type="button" class="btn-primary" disabled title="Оформление заработает в ДЗ 8">
+                Оформить бронь
+            </button>
+        </form>
+    </section>
+
+</main>
+
+<section id="report" class="report">
+    <div class="report-card">
+        <h2 style="margin-top:0; color: var(--primary);">Брони за ноябрь–декабрь 2024</h2>
+        <p class="report-meta">Сотрудники, оформившие не менее 3 броней за месяц (данные из ДЗ 4).</p>
+        <div class="report-grid">
+            <div class="report-item"><span>Сотрудник №1 (ноябрь)</span><strong>3</strong></div>
+            <div class="report-item"><span>Сотрудник №2 (ноябрь)</span><strong>3</strong></div>
+            <div class="report-item"><span>Сотрудник №3 (декабрь)</span><strong>4</strong></div>
+            <div class="report-item"><span>Сотрудник №4 (декабрь)</span><strong>3</strong></div>
+        </div>
+    </div>
+</section>
+
+</body>
+</html>
