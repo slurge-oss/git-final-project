@@ -1,112 +1,48 @@
-# git-final-project
-Итоговый проект: Книгообмен (PostgreSQL + HTML/CSS/JS)
-
 # Итоговый проект: Книгообмен
 
 ## ДЗ 1 — Идея сервиса и проектирование БД
 
-### 1. Направление и сервис
 - **Направление:** Каталог и обмен
 - **Название сервиса:** «Книгообмен»
-- **Сотрудник:** Библиотекарь (сотрудник пункта обмена)
+- **Сотрудник:** Библиотекарь
 - **Задача сотрудника:** находить клиента, проверять доступность экземпляров книги и оформлять бронь/выдачу на его имя.
 
-### 2. Сценарий работы (от начала до конца)
-1. Библиотекарь вводит в поиск название книги или имя автора.
-2. Система показывает список книг и статус их экземпляров: «Доступна», «Забронирована», «На выдаче», «В ремонте».
-3. Библиотекарь находит карточку клиента по ФИО или телефону.
-4. Библиотекарь выбирает один или несколько доступных экземпляров и нажимает «Оформить бронь».
-5. В базе данных создаётся запись в таблице `bookings` (бронь) и связанные записи в `booking_items` (позиции брони — конкретные экземпляры).
-6. У выбранных экземпляров в таблице `copies` меняется статус на «Забронирована» или «На выдаче».
-7. При возврате экземпляров библиотекарь отмечает дату возврата в `booking_items`, а статус экземпляра снова становится «Доступна».
+### Сценарий работы
+1. Библиотекарь ищет книгу по названию или автору.
+2. Система показывает статус экземпляров.
+3. Библиотекарь находит клиента и выбирает доступные экземпляры.
+4. Оформляется бронь (`bookings`) и позиции (`booking_items`), статус экземпляров меняется на «забронирован»/«выдан».
 
-### 3. Правила данных
-- Одна бронь может включать несколько экземпляров книг (связь M:N через таблицу `booking_items`).
-- Один экземпляр книги может участвовать в разных бронях в разное время.
-- Экземпляр в статусе «На выдаче» или «Забронирована» нельзя забронировать повторно, пока он не возвращён.
-- Дата возврата (`returned_at`) может быть `NULL`, если книга ещё не возвращена.
-- Дата брони (`created_at`) и плановая дата возврата (`due_date`) обязательны.
-- Телефон клиента уникален.
+### Правила данных
+- Одна бронь может включать несколько экземпляров (M:N через `booking_items`).
+- Один экземпляр может встречаться в разных бронях в разное время.
+- `returned_at` может быть `NULL`, если книга ещё не возвращена.
+- `phone` клиента уникален.
 
-### 4. Вопрос для будущего отчёта
-**Какие выдачи просрочены на выбранную дату?**  
-(То есть брони, у которых `due_date` меньше выбранной даты, а `returned_at` ещё `NULL`.)
+### Вопрос для будущего отчёта
+**Какие выдачи просрочены на выбранную дату?**
 
-### 5. Проектирование базы данных (7 таблиц)
+### Таблицы (7)
+- `authors` (author_id PK, full_name)
+- `books` (book_id PK, author_id FK → authors, title, genre)
+- `copies` (copy_id PK, book_id FK → books, condition, status CHECK)
+- `clients` (client_id PK, full_name, phone UNIQUE)
+- `employees` (employee_id PK, full_name, role)
+- `bookings` (booking_id PK, client_id FK → clients, employee_id FK → employees, created_at, due_date, CHECK due_date >= created_at)
+- `booking_items` (item_id PK, booking_id FK → bookings ON DELETE CASCADE, copy_id FK → copies, returned_at NULL)
 
-#### Таблица `authors` — авторы книг
-| Поле | Тип | Ключ / Ограничение | Обязательное | Описание |
-|---|---|---|---|---|
-| author_id | SERIAL | PRIMARY KEY | Да | Идентификатор автора |
-| full_name | VARCHAR(150) | NOT NULL | Да | ФИО автора |
+### Связи
+- 1:N: authors → books; books → copies; clients → bookings; employees → bookings; bookings → booking_items; copies → booking_items.
+- M:N: bookings ↔ copies через `booking_items`.
 
-#### Таблица `books` — книги (каталог)
-| Поле | Тип | Ключ / Ограничение | Обязательное | Описание |
-|---|---|---|---|---|
-| book_id | SERIAL | PRIMARY KEY | Да | Идентификатор книги |
-| author_id | INT | FOREIGN KEY → authors(author_id) | Да | Автор книги |
-| title | VARCHAR(200) | NOT NULL | Да | Название книги |
-| genre | VARCHAR(80) | — | Нет (NULL допустим) | Жанр |
-
-#### Таблица `copies` — экземпляры книг
-| Поле | Тип | Ключ / Ограничение | Обязательное | Описание |
-|---|---|---|---|---|
-| copy_id | SERIAL | PRIMARY KEY | Да | Идентификатор экземпляра |
-| book_id | INT | FOREIGN KEY → books(book_id) | Да | К какой книге относится |
-| condition | VARCHAR(30) | NOT NULL DEFAULT 'хорошее' | Да | Состояние экземпляра |
-| status | VARCHAR(20) | NOT NULL, CHECK (status IN ('available','booked','issued','repair')) | Да | Статус экземпляра |
-
-#### Таблица `clients` — клиенты
-| Поле | Тип | Ключ / Ограничение | Обязательное | Описание |
-|---|---|---|---|---|
-| client_id | SERIAL | PRIMARY KEY | Да | Идентификатор клиента |
-| full_name | VARCHAR(150) | NOT NULL | Да | ФИО клиента |
-| phone | VARCHAR(30) | UNIQUE | Нет | Телефон |
-
-#### Таблица `employees` — сотрудники
-| Поле | Тип | Ключ / Ограничение | Обязательное | Описание |
-|---|---|---|---|---|
-| employee_id | SERIAL | PRIMARY KEY | Да | Идентификатор сотрудника |
-| full_name | VARCHAR(150) | NOT NULL | Да | ФИО сотрудника |
-| role | VARCHAR(50) | NOT NULL | Да | Должность |
-
-#### Таблица `bookings` — брони (шапка операции)
-| Поле | Тип | Ключ / Ограничение | Обязательное | Описание |
-|---|---|---|---|---|
-| booking_id | SERIAL | PRIMARY KEY | Да | Идентификатор брони |
-| client_id | INT | FOREIGN KEY → clients(client_id) | Да | Кто бронирует |
-| employee_id | INT | FOREIGN KEY → employees(employee_id) | Да | Кто оформил |
-| created_at | DATE | NOT NULL DEFAULT CURRENT_DATE | Да | Дата оформления |
-| due_date | DATE | NOT NULL | Да | Плановая дата возврата |
-
-#### Таблица `booking_items` — позиции брони (связующая)
-| Поле | Тип | Ключ / Ограничение | Обязательное | Описание |
-|---|---|---|---|---|
-| item_id | SERIAL | PRIMARY KEY | Да | Идентификатор позиции |
-| booking_id | INT | FOREIGN KEY → bookings(booking_id) ON DELETE CASCADE | Да | Бронь |
-| copy_id | INT | FOREIGN KEY → copies(copy_id) | Да | Экземпляр |
-| returned_at | DATE | — | Нет (NULL допустим) | Фактическая дата возврата |
-
-### 6. Связи между таблицами
-- `authors` 1:N `books` — один автор может написать много книг; связь по `books.author_id = authors.author_id`.
-- `books` 1:N `copies` — одна книга может иметь много экземпляров; связь по `copies.book_id = books.book_id`.
-- `clients` 1:N `bookings` — один клиент может иметь много броней; связь по `bookings.client_id = clients.client_id`.
-- `employees` 1:N `bookings` — один сотрудник может оформить много броней; связь по `bookings.employee_id = employees.employee_id`.
-- `bookings` 1:N `booking_items` — одна бронь содержит много позиций; связь по `booking_items.booking_id = bookings.booking_id`.
-- `copies` 1:N `booking_items` — один экземпляр может встречаться в разных бронях; связь по `booking_items.copy_id = copies.copy_id`.
-- **Связь M:N:** `bookings` ↔ `copies` реализована через связующую таблицу `booking_items`.
-
-### 7. Пример нормализации
-Данные об авторах вынесены в отдельную таблицу `authors`, чтобы не дублировать ФИО автора в каждой книге. Если бы автор был записан прямо в `books`, при изменении написания ФИО пришлось бы менять много строк, а также возникала бы аномалия вставки/удаления.  
-Аналогично экземпляры книг вынесены в `copies`, потому что одна и та же книга может иметь несколько физических копий с разным состоянием и статусом.  
-Позиции брони вынесены в `booking_items`, так как одна бронь может включать несколько экземпляров (M:N).
-
+### Нормализация
+Авторы вынесены в `authors`, экземпляры — в `copies`, позиции брони — в `booking_items`, чтобы не дублировать данные и избежать аномалий.
 
 ---
 
 ## ДЗ 2 — Создание таблиц и наполнение БД
 
-### 1. ER-диаграмма фактической схемы (Mermaid)
+### ER-диаграмма (Mermaid)
 
 ```mermaid
 erDiagram
@@ -117,50 +53,17 @@ erDiagram
     BOOKINGS ||--o{ BOOKING_ITEMS : "содержит (1:N)"
     COPIES ||--o{ BOOKING_ITEMS : "входит в (1:N)"
 
-    AUTHORS {
-        int author_id PK
-        varchar full_name
-    }
-    BOOKS {
-        int book_id PK
-        int author_id FK
-        varchar title
-        varchar genre
-    }
-    COPIES {
-        int copy_id PK
-        int book_id FK
-        varchar condition
-        varchar status
-    }
-    CLIENTS {
-        int client_id PK
-        varchar full_name
-        varchar phone
-    }
-    EMPLOYEES {
-        int employee_id PK
-        varchar full_name
-        varchar role
-    }
-    BOOKINGS {
-        int booking_id PK
-        int client_id FK
-        int employee_id FK
-        date created_at
-        date due_date
-    }
-    BOOKING_ITEMS {
-        int item_id PK
-        int booking_id FK
-        int copy_id FK
-        date returned_at
-    }
+    AUTHORS { int author_id PK  varchar full_name }
+    BOOKS { int book_id PK  int author_id FK  varchar title  varchar genre }
+    COPIES { int copy_id PK  int book_id FK  varchar condition  varchar status }
+    CLIENTS { int client_id PK  varchar full_name  varchar phone }
+    EMPLOYEES { int employee_id PK  varchar full_name  varchar role }
+    BOOKINGS { int booking_id PK  int client_id FK  int employee_id FK  date created_at  date due_date }
+    BOOKING_ITEMS { int item_id PK  int booking_id FK  int copy_id FK  date returned_at }
 ```
 
-### 2. Количество строк в таблицах после запуска seed.sql
-
-| Таблица | Фактическое число строк |
+### Количество строк после `seed.sql`
+| Таблица | Строк |
 |---|---:|
 | authors | 25 |
 | books | 30 |
@@ -170,14 +73,81 @@ erDiagram
 | bookings | 30 |
 | booking_items | 45 |
 
-### 3. Выполненные проверки ограничений
+### Проверки ограничений
+1. FK: `INSERT INTO booking_items (booking_id, copy_id) VALUES (1, 9999);` → `violates foreign key constraint "booking_items_copy_id_fkey"`.
+2. UNIQUE: дубль телефона `+79990000001` → `duplicate key value violates unique constraint "clients_phone_key"`.
+3. CHECK: `UPDATE copies SET status = 'lost' WHERE copy_id = 1;` → `violates check constraint "copies_status_check"`.
 
-1. **Внешний ключ (FK):** попытка вставить `booking_items` с несуществующим `copy_id = 9999` отклонена ошибкой `violates foreign key constraint "booking_items_copy_id_fkey"`.
-2. **UNIQUE:** попытка вставить клиента с существующим телефоном `+79990000001` отклонена ошибкой `duplicate key value violates unique constraint "clients_phone_key"`.
-3. **CHECK:** попытка установить статус `'lost'` для экземпляра отклонена ошибкой `violates check constraint "copies_status_check"`.
+### Особые случаи
+- NULL в `booking_items.returned_at` (открытые выдачи).
+- Экземпляр `copy_id = 40` не участвует в бронях.
+- Даты на границах: `2024-11-01` и `2024-12-01`.
+- У сотрудников разное число броней.
 
-### 4. Особые случаи в данных
-- **NULL:** в `booking_items.returned_at` есть строки с `NULL` — открытые выдачи без даты возврата.
-- **Запись без связанных операций:** экземпляр с `copy_id = 40` не участвует ни в одной позиции брони.
-- **Границы периода:** есть бронь/позиция от `2024-11-01` и ровно `2024-12-01`.
-- **Разные итоги по группам:** у сотрудников разное число оформленных броней.
+---
+
+## ДЗ 3 — Запросы для работы с данными
+
+Файл: `queries.sql`.
+
+1. **Список из связанных таблиц:** `JOIN copies/books/authors`, `ORDER BY title, copy_id`, `LIMIT 10`.
+2. **Поиск:** `ILIKE '%Книга №1%'` + `status = 'available'`; второй набор `'%Нет такой книги%'` даёт 0 строк.
+3. **Операции/карточка:** `CASE` («На руках» / «Возвращён»), `IS NULL`, `COALESCE(returned_at::text, 'не возвращён')`, расчёт `days_out` до `2024-12-31` для открытых выдач.
+
+Для страницы в ДЗ 7 выбран запрос 1 (список экземпляров).
+
+---
+
+## ДЗ 4 — SQL-отчёты и работа с датами
+
+Файл: `reports.sql`.
+
+1. **Итоги за период:** `DATE_TRUNC('month', created_at)`, `GROUP BY`, `HAVING COUNT(*) >= 3`, период `>= 2024-11-01` и `< 2025-01-01`.
+2. **Сроки и просрочки:** контрольная дата `2024-12-31`, расчёт просрочки через `CASE` и подзапрос `AVG`.
+3. **Лента событий:** `UNION ALL` выдач и возвратов с одинаковым набором столбцов.
+
+Для страницы в ДЗ 7 выбран отчёт 3 (лента событий) / или отчёт 1.
+
+---
+
+## ДЗ 5 — Операция в транзакции
+
+Файл: `transaction.sql`.
+
+- **Сценарий А:** `BEGIN` → `INSERT INTO bookings` (получен `booking_id = 34`) → `INSERT INTO booking_items` (item_id 49, 50, copy_id 1 и 2) → `UPDATE copies SET status = 'booked' WHERE copy_id IN (1, 2)` → `COMMIT`. Все изменения сохранены.
+- **Сценарий Б:** `BEGIN` → `INSERT INTO bookings` → `INSERT INTO booking_items` с `copy_id = 9999` → ошибка `violates foreign key constraint "booking_items_copy_id_fkey"` → `ROLLBACK`. После отката новых броней и позиций нет, `copies` 3 и 4 остались `available`.
+
+---
+
+## ДЗ 6 — Импорт CSV, экспорт отчёта и проверка индекса
+
+### 1. Импорт новых записей в `books`
+- Файл: `new_books.csv` (5 строк).
+- До загрузки: `COUNT(*) FROM books` → **30**.
+- После загрузки: **35**.
+- Ошибочный файл: `new_books_bad.csv` (`author_id = 999`).
+- Ошибка PostgreSQL:
+  ```
+  ERROR: insert or update on table "books" violates foreign key constraint "books_author_id_fkey"
+  DETAIL: Key (author_id)=(999) is not present in table "authors".
+  ```
+- Число записей осталось **35**.
+
+### 2. Экспорт отчёта
+- Результат Отчёта 1 из ДЗ 4 сохранён в `report_1.csv`.
+- Столбцы: `employee, month, bookings_count`.
+- Данные совпадают с SQL-выводом.
+
+### 3. Сравнение планов EXPLAIN ANALYZE
+Добавлено 100 000 строк в `bookings`, выполнено `ANALYZE bookings;`.
+
+**Широкий диапазон (2024-11-01 – 2025-01-01):**
+- До и после индекса: `Seq Scan on bookings`, `Execution Time: ~18 ms`.
+- Причина: читается почти вся таблица, Seq Scan дешевле.
+
+**Узкий диапазон (2024-11-01 – 2024-11-08):**
+- После `CREATE INDEX idx_bookings_created_at ON bookings(created_at);`:
+  - `Index Scan using idx_bookings_created_at on bookings`
+  - `Planning Time: 0.382 ms`, `Execution Time: 10.722 ms`.
+
+**Вывод:** индекс помогает при выборке небольшой доли строк по дате; для широкого диапазона PostgreSQL оставляет Seq Scan.
