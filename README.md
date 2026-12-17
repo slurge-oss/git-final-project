@@ -100,3 +100,84 @@
 Данные об авторах вынесены в отдельную таблицу `authors`, чтобы не дублировать ФИО автора в каждой книге. Если бы автор был записан прямо в `books`, при изменении написания ФИО пришлось бы менять много строк, а также возникала бы аномалия вставки/удаления.  
 Аналогично экземпляры книг вынесены в `copies`, потому что одна и та же книга может иметь несколько физических копий с разным состоянием и статусом.  
 Позиции брони вынесены в `booking_items`, так как одна бронь может включать несколько экземпляров (M:N).
+
+
+---
+
+## ДЗ 2 — Создание таблиц и наполнение БД
+
+### 1. ER-диаграмма фактической схемы (Mermaid)
+
+```mermaid
+erDiagram
+    AUTHORS ||--o{ BOOKS : "пишет (1:N)"
+    BOOKS ||--o{ COPIES : "имеет экземпляры (1:N)"
+    CLIENTS ||--o{ BOOKINGS : "оформляет (1:N)"
+    EMPLOYEES ||--o{ BOOKINGS : "создаёт (1:N)"
+    BOOKINGS ||--o{ BOOKING_ITEMS : "содержит (1:N)"
+    COPIES ||--o{ BOOKING_ITEMS : "входит в (1:N)"
+
+    AUTHORS {
+        int author_id PK
+        varchar full_name
+    }
+    BOOKS {
+        int book_id PK
+        int author_id FK
+        varchar title
+        varchar genre
+    }
+    COPIES {
+        int copy_id PK
+        int book_id FK
+        varchar condition
+        varchar status
+    }
+    CLIENTS {
+        int client_id PK
+        varchar full_name
+        varchar phone
+    }
+    EMPLOYEES {
+        int employee_id PK
+        varchar full_name
+        varchar role
+    }
+    BOOKINGS {
+        int booking_id PK
+        int client_id FK
+        int employee_id FK
+        date created_at
+        date due_date
+    }
+    BOOKING_ITEMS {
+        int item_id PK
+        int booking_id FK
+        int copy_id FK
+        date returned_at
+    }
+```
+
+### 2. Количество строк в таблицах после запуска seed.sql
+
+| Таблица | Фактическое число строк |
+|---|---:|
+| authors | 25 |
+| books | 30 |
+| copies | 40 |
+| clients | 25 |
+| employees | 10 |
+| bookings | 30 |
+| booking_items | 45 |
+
+### 3. Выполненные проверки ограничений
+
+1. **Внешний ключ (FK):** попытка вставить `booking_items` с несуществующим `copy_id = 9999` отклонена ошибкой `violates foreign key constraint "booking_items_copy_id_fkey"`.
+2. **UNIQUE:** попытка вставить клиента с существующим телефоном `+79990000001` отклонена ошибкой `duplicate key value violates unique constraint "clients_phone_key"`.
+3. **CHECK:** попытка установить статус `'lost'` для экземпляра отклонена ошибкой `violates check constraint "copies_status_check"`.
+
+### 4. Особые случаи в данных
+- **NULL:** в `booking_items.returned_at` есть строки с `NULL` — открытые выдачи без даты возврата.
+- **Запись без связанных операций:** экземпляр с `copy_id = 40` не участвует ни в одной позиции брони.
+- **Границы периода:** есть бронь/позиция от `2024-11-01` и ровно `2024-12-01`.
+- **Разные итоги по группам:** у сотрудников разное число оформленных броней.
