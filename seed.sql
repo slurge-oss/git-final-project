@@ -50,14 +50,19 @@ SELECT
     END
 FROM generate_series(1, 30) AS g;
 
-INSERT INTO booking_items (booking_id, copy_id, returned_at)
+INSERT INTO booking_items (booking_id, copy_id, issued_at, returned_at, cancelled_at)
 SELECT
     ((g - 1) % 30) + 1,
     ((g - 1) % 40) + 1,
+    DATE '2024-11-01' + (g % 20),
     CASE
         WHEN g % 3 = 0 THEN NULL
         WHEN g = 4 THEN DATE '2024-11-01'
         WHEN g = 5 THEN DATE '2024-12-01'
         ELSE DATE '2024-11-05' + (g % 20)
+    END,
+    CASE
+        WHEN g % 7 = 0 THEN DATE '2024-11-15'
+        ELSE NULL
     END
 FROM generate_series(1, 45) AS g;
