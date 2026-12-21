@@ -45,5 +45,12 @@ CREATE TABLE booking_items (
     item_id SERIAL PRIMARY KEY,
     booking_id INT NOT NULL REFERENCES bookings(booking_id) ON DELETE CASCADE,
     copy_id INT NOT NULL REFERENCES copies(copy_id),
-    returned_at DATE NULL
+    issued_at DATE NULL,
+    returned_at DATE NULL,
+    cancelled_at DATE NULL,
+    UNIQUE (booking_id, copy_id)
 );
+
+CREATE UNIQUE INDEX idx_active_copy
+ON booking_items (copy_id)
+WHERE returned_at IS NULL AND cancelled_at IS NULL;
